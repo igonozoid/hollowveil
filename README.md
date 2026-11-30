@@ -8,12 +8,12 @@
 
 [![Release](https://img.shields.io/github/v/release/igonozoid/hollowveil?label=download)](https://github.com/igonozoid/hollowveil/releases/latest)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
-![Plataformas](https://img.shields.io/badge/Windows%20·%20Linux%20·%20navegador-grey)
+![Plataformas](https://img.shields.io/badge/Windows%20·%20Linux%20·%20macOS%20·%20navegador-grey)
 [![itch.io](https://img.shields.io/badge/itch.io-jogar-fa5c5c?logo=itchdotio&logoColor=white)](https://igonoz.itch.io/hollowveil)
 
 <img src="docs/itch/imagens/banner_960x300.png" alt="Banner: o emblema do olho na fechadura e o título HOLLOWVEIL em letras de osso com sangue escorrendo, sobre a casa na colina" width="100%">
 
-### [⬇️ Baixar para Windows](https://github.com/igonozoid/hollowveil/releases/latest) · [Linux](https://github.com/igonozoid/hollowveil/releases/latest) · [Jogar no navegador (itch.io)](https://igonoz.itch.io/hollowveil)
+### [⬇️ Baixar para Windows](https://github.com/igonozoid/hollowveil/releases/latest) · [Linux](https://github.com/igonozoid/hollowveil/releases/latest) · [macOS](https://github.com/igonozoid/hollowveil/releases/latest) · [Jogar no navegador (itch.io)](https://igonoz.itch.io/hollowveil)
 
 </div>
 
@@ -79,7 +79,7 @@ Cada um dos sete mortos está preso a um cômodo por um enigma. Resolvido o enig
 
 Travou? O [walkthrough](docs/WALKTHROUGH.md) tem a rota, o método de cada enigma, os finais e as 40 relíquias (com spoilers).
 
-**Instalação:** no Windows, extraia e abra `HollowVeil.exe` (SmartScreen: Mais informações → Executar assim mesmo). No Linux, extraia e rode `./HollowVeil.x86_64`. No navegador, jogue direto no [itch.io](https://igonoz.itch.io/hollowveil).
+**Instalação:** no Windows, extraia e abra `HollowVeil.exe` (SmartScreen: Mais informações → Executar assim mesmo). No Linux, extraia e rode `./HollowVeil.x86_64`. No macOS, extraia e abra `HollowVeil.app` com o botão direito → Abrir (o app não é notarizado pela Apple). No navegador (também no celular), jogue direto no [itch.io](https://igonoz.itch.io/hollowveil).
 
 ## 🛠️ Para desenvolvedores
 
