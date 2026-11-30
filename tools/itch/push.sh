@@ -10,4 +10,8 @@ VERSION="${2:-$(git -C "$ROOT" describe --tags --always)}"
 butler push "$ROOT/releases/linux"   "$TARGET:linux"   --userversion "$VERSION"
 butler push "$ROOT/releases/windows" "$TARGET:windows" --userversion "$VERSION"
 butler push "$ROOT/releases/web"     "$TARGET:html5"   --userversion "$VERSION"
+butler push "$ROOT/releases/macos/HollowVeil.zip" "$TARGET:mac" --userversion "$VERSION"
+if [ -f "$ROOT/releases/android/HollowVeil.apk" ]; then
+  butler push "$ROOT/releases/android/HollowVeil.apk" "$TARGET:android" --userversion "$VERSION"
+fi
 butler status "$TARGET"

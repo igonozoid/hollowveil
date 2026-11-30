@@ -37,6 +37,8 @@ Com o Godot instalado normalmente, use `godot --path game`.
 | Sair do enigma / pular cena / pausar | Esc |
 | Tela cheia | F11 |
 
+No toque (Android, navegador no celular): tocar é clicar, **segurar** é o botão direito (com uma vibração curta) e arrastar funciona como arrastar com o mouse. O voltar do Android faz o papel do Esc.
+
 Os formatos do cursor:
 
 | Cursor | O que o clique faz |

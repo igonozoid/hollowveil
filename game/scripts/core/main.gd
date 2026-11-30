@@ -165,6 +165,99 @@ func _pause_options() -> void:
 		pause_box.get_parent().show())
 
 
+## Toque (Android, navegador no celular). O Godot já transforma o toque em
+## clique esquerdo; aqui o clique só sai quando o dedo sobe, para que segurar
+## vire clique direito (limpar, soltar a peça, marcar X nos enigmas). Arrastar
+## sai como clique esquerdo na hora, para os enigmas de pintar e arrastar.
+const LONG_PRESS := 0.45
+const DRAG_SLOP := 6.0
+var _touch_press: InputEventMouseButton = null
+var _touch_ms := 0
+var _touch_swallow := false
+
+
+func _input(event: InputEvent) -> void:
+	# Os botões do Godot também reagem ao toque cru, o que furaria o filtro
+	# abaixo (segurar apertaria o botão). O jogo só usa o mouse emulado.
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		get_viewport().set_input_as_handled()
+		return
+	if event.device != InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_touch_press = event.duplicate()
+			_touch_ms = Time.get_ticks_msec()
+			_touch_swallow = false
+			get_viewport().set_input_as_handled()
+		elif _touch_press and _held_long():
+			# Quadros atrasados (celular lento, aba em segundo plano): o
+			# tempo de segurar conta pelo relógio, não pelos quadros.
+			_long_press()
+			get_viewport().set_input_as_handled()
+		elif _touch_press:
+			# Toque curto: o clique inteiro sai agora.
+			_replay(_touch_press)
+			_touch_press = null
+			_replay(event)
+			get_viewport().set_input_as_handled()
+		elif _touch_swallow:
+			_touch_swallow = false
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _touch_press:
+		if event.position.distance_to(_touch_press.position) > DRAG_SLOP:
+			# Virou arrasto: aperta o botão e repete este movimento depois dele.
+			_replay(_touch_press)
+			_touch_press = null
+			_replay(event)
+			get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if _touch_press and _held_long():
+		_long_press()
+		_touch_swallow = true
+
+
+func _held_long() -> bool:
+	return Time.get_ticks_msec() - _touch_ms >= int(LONG_PRESS * 1000.0)
+
+
+func _long_press() -> void:
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.position = _touch_press.position
+	right.global_position = _touch_press.global_position
+	right.pressed = true
+	_replay(right)
+	var up: InputEventMouseButton = right.duplicate()
+	up.pressed = false
+	_replay(up)
+	Input.vibrate_handheld(25)
+	_touch_press = null
+
+
+## Reenvia o evento como se viesse de um mouse comum (device 0), para não
+## passar de novo pelo filtro de toque acima. Já está em coordenadas da
+## viewport, por isso push_input local, e adiado para não reentrar no
+## evento que está sendo tratado (a ordem dos adiados é mantida).
+func _replay(event: InputEvent) -> void:
+	var e: InputEvent = event.duplicate()
+	e.device = 0
+	get_viewport().push_input.call_deferred(e, true)
+
+
+## Botão/gesto de voltar do Android = Esc (sai do enigma, pula a cena, pausa).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		for pressed in [true, false]:
+			var k := InputEventKey.new()
+			k.keycode = KEY_ESCAPE
+			k.physical_keycode = KEY_ESCAPE
+			k.pressed = pressed
+			Input.parse_input_event(k)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
