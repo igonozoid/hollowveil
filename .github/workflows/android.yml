@@ -1,0 +1,98 @@
+# Gera o APK do Android no GitHub (as máquinas já têm JDK e Android SDK)
+# e o anexa à release da tag.
+#  - Automático: ao enviar uma tag v* (ex.: git push origin v1.2.0).
+#  - Manual: Actions → Android → Run workflow, informando a tag (ex.: v1.1.1).
+# A assinatura vem dos secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD
+# e ANDROID_KEY_ALIAS: é sempre a mesma chave, para que as atualizações instalem
+# por cima da versão anterior.
+name: Android
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex.: v1.1.1)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache do Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Baixar o Godot e os modelos de exportação
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          B="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSLf -o editor.zip "$B/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -sSLf -o templates.tpz "$B/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          curl -sSLf -o SHA512-SUMS.txt "$B/SHA512-SUMS.txt"
+          grep -E " Godot_v${GODOT_VERSION}-stable_(linux.x86_64.zip|export_templates.tpz)$" SHA512-SUMS.txt \
+            | sed "s/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip/editor.zip/; s/Godot_v${GODOT_VERSION}-stable_export_templates.tpz/templates.tpz/" \
+            | sha512sum -c -
+          unzip -q editor.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          # Só o modelo do Android interessa; o resto é descartado para o cache ficar pequeno.
+          unzip -q templates.tpz "templates/android_*" "templates/version.txt"
+          rm editor.zip templates.tpz
+
+      - name: Instalar e configurar o Godot
+        run: |
+          T="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$T" ~/.config/godot
+          cp ~/godot/templates/* "$T/"
+          MINOR="${GODOT_VERSION%.*}"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+            "$ANDROID_SDK_ROOT" "$JAVA_HOME" > ~/.config/godot/editor_settings-${MINOR}.tres
+
+      - name: Exportar o APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          echo "$KEYSTORE_B64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          mkdir -p releases/android
+          cd game
+          ~/godot/godot --headless --path . --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path . --export-release "Android" "../releases/android/HollowVeil.apk"
+          test -s ../releases/android/HollowVeil.apk
+          rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="HollowVeil-${TAG#v}-android.apk"
+          mv releases/android/HollowVeil.apk "$APK"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "HollowVeil ${TAG#v}" --notes ""
+          gh release upload "$TAG" "$APK" --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: HollowVeil-*-android.apk
