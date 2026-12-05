@@ -283,6 +283,11 @@ static func to_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStre
 	w.stereo = false
 	w.data = bytes
 	if loop:
+		# No Android, um loop que termina exatamente no último quadro faz o
+		# mixador ler além do fim e o app cai (SIGSEGV na thread AudioTrack).
+		# O loop termina antes do fim, e uma folga repete o começo.
+		bytes.append_array(bytes.slice(0, mini(64, samples.size()) * 2))
+		w.data = bytes
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
 		w.loop_end = samples.size()
